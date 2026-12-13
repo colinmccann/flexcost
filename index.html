@@ -22,13 +22,15 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  html { background: var(--page); }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
   main { max-width: 480px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
   h1 { font-size: 20px; margin: 4px 0 0; }
   h2 { font-size: 18px; margin: 0; }
   p { margin: 0; }
   .card { background: var(--surface); border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px; align-items: end; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; align-items: end; }
+  .more { display: grid; gap: 12px; padding-top: 8px; }
   label { display: grid; gap: 4px; font-size: 14px; color: var(--ink2); min-width: 0; }
   input:not([type=checkbox]), select {
     width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; font: inherit; color: var(--ink);
@@ -39,9 +41,26 @@
     background: transparent; border: 1px solid var(--axis); border-radius: 8px; cursor: pointer;
   }
   :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
-  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .check { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--ink); }
   .check input { width: 20px; height: 20px; margin: 0; }
+  .quiet { color: var(--ink2); font-size: 14px; }
+  .quiet summary { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; list-style: none; }
+  .quiet summary::-webkit-details-marker { display: none; }
+  .quiet summary u { white-space: nowrap; }
+  .quiet[open] summary u { visibility: hidden; }
+  .edit { display: grid; gap: 8px; padding-top: 8px; }
+  .answer { display: grid; gap: 8px; }
+  .answer.quiet { display: block; }
+  .answer + .answer { border-top: 1px solid var(--grid); padding-top: 14px; }
+  .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .time { min-height: 0; padding: 6px 0; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .nudge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .answer input:not([type=checkbox]) { font-size: 14px; }
+  .price { font-size: 18px; line-height: 1.2; font-weight: 600; }
+  .extra { font-size: 28px; line-height: 1.2; font-weight: 600; text-align: right; }
+  .turns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .turns div { border-top: 2px dashed; padding-top: 8px; font-size: 14px; color: var(--ink2); }
+  .turns b { display: block; font-size: 18px; font-weight: 600; color: var(--ink); }
   .muted { color: var(--ink2); font-size: 14px; }
   .error { color: var(--error); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -51,11 +70,8 @@
   tr.best td { font-weight: 600; }
   summary { cursor: pointer; padding: 6px 0; }
   .plot { position: relative; }
-  svg { display: block; width: 100%; height: 340px; touch-action: pan-y; }
+  svg { display: block; width: 100%; height: 260px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
   svg text { fill: var(--ink2); font-size: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
-  .legend span { display: flex; align-items: center; gap: 8px; }
-  .legend i { width: 22px; border-top: 2px dashed; }
   svg .when { fill: var(--ink); font-weight: 600; }
   .tip {
     position: absolute; top: 44px; pointer-events: none; background: var(--surface); color: var(--ink2);
@@ -68,85 +84,86 @@
 <main>
   <h1>Flex trip cost</h1>
 
-  <section class="card" aria-label="Trip">
-    <div class="row">
-      <label>Picked up <input type="datetime-local" id="start"></label>
-      <label>Km so far <input type="number" id="km" min="0" inputmode="numeric"></label>
+  <section class="card" aria-label="Keep it or return it">
+    <details class="answer quiet" id="trip">
+      <summary><span id="tripSummary"></span><u>Edit</u></summary>
+      <div class="edit">
+        <label for="start">Picked up</label>
+        <div class="row">
+          <input type="datetime-local" id="start">
+          <button id="startNow">Now</button>
+        </div>
+        <label for="km">Distance in km</label>
+        <input type="number" id="km" min="0" inputmode="numeric" placeholder="0">
+        <button id="done">Done</button>
+      </div>
+    </details>
+    <div class="answer">
+      <div class="line">
+        <span><span id="soonerLabel"></span> <button class="time" id="soonerTime" aria-label="Change the return time"></button></span>
+        <span class="price" id="soonerTotal"></span>
+      </div>
+      <input type="datetime-local" id="sooner" aria-label="Return time" hidden>
+      <div class="nudge">
+        <button id="earlier">−15 min</button>
+        <button id="returnNow">Now</button>
+        <button id="laterBy15">+15 min</button>
+      </div>
     </div>
-    <label>Return now, or at <input type="datetime-local" id="sooner"></label>
-    <div class="row">
-      <label>Or keep it until <input type="datetime-local" id="later"></label>
-      <label>Extra km <input type="number" id="extra" min="0" inputmode="numeric"></label>
-    </div>
-    <div class="buttons">
-      <button id="startNow">Start a trip now</button>
-      <button id="returnNow">Set return to now</button>
+    <div class="answer">
+      <details class="quiet" id="keep">
+        <summary><span id="keepSummary"></span><u>Edit</u></summary>
+        <div class="edit">
+          <div class="row">
+            <input type="datetime-local" id="later" aria-label="Keep it until">
+            <button id="laterReset">Reset</button>
+          </div>
+          <button id="keepDone">Done</button>
+        </div>
+      </details>
+      <div class="line">
+        <span class="muted" id="laterTotal"></span>
+        <span class="extra" id="diff" aria-live="polite"></span>
+      </div>
     </div>
     <p class="error" id="error" role="alert" hidden></p>
   </section>
 
-  <div id="results" style="display: contents">
-    <section class="card">
-      <div>
-        <h2>Cost by return time</h2>
-        <p class="muted" id="chartNote"></p>
-      </div>
-      <div class="legend">
-        <span><i style="border-color: var(--level)"></i>Price levels off</span>
-        <span><i style="border-color: var(--due)"></i>Return by, or pay more</span>
-      </div>
-      <div class="plot" id="plot">
-        <svg id="chart" role="img" tabindex="0" aria-label="Total cost by return time. Use the left and right arrow keys to step through it."></svg>
-        <div class="tip" id="tip" hidden></div>
-      </div>
-      <p id="flat"></p>
-      <details>
-        <summary>Show as a table</summary>
-        <table>
-          <thead><tr><th>Return</th><th>Rate</th><th>Total</th><th>vs sooner</th></tr></thead>
-          <tbody id="timeRows"></tbody>
-        </table>
-      </details>
-    </section>
+  <section class="card" id="results" aria-label="Cost by return time">
+    <div class="turns">
+      <div style="border-color: var(--due)">Price goes up <b id="riseFrom"></b></div>
+      <div style="border-color: var(--level)">Levels off <b id="riseTo"></b></div>
+    </div>
+    <div class="plot" id="plot">
+      <svg id="chart" role="slider" tabindex="0" aria-label="Return time, on a graph of the total cost"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+  </section>
 
-    <section class="card" aria-live="polite">
-      <h2>Return it or keep it?</h2>
-      <table>
-        <tbody>
-          <tr><td id="soonerLabel"></td><td id="soonerTotal"></td></tr>
-          <tr><td id="laterLabel"></td><td id="laterTotal"></td></tr>
-          <tr class="best"><td>Extra cost to keep it</td><td id="diff"></td></tr>
-        </tbody>
-      </table>
-      <p class="muted"><span id="diffNote"></span> <span id="kmNote"></span></p>
-    </section>
-
-    <section class="card">
-      <h2>How it's calculated</h2>
-      <table>
+  <details class="card" style="display: block">
+    <summary>Plan and how it's calculated</summary>
+    <div class="more">
+      <label>Your plan <select id="plan"></select></label>
+      <label class="check"><input type="checkbox" id="damage"> Include per-trip damage protection</label>
+      <label class="check"><input type="checkbox" id="tax"> Include 13% HST</label>
+      <table id="rates">
         <thead><tr><th>Before tax</th><th id="soonerHead"></th><th id="laterHead"></th></tr></thead>
         <tbody id="rateRows"></tbody>
       </table>
       <p class="muted" id="rateNote"></p>
       <p class="muted" id="rules"></p>
-    </section>
-  </div>
-
-  <section class="card" aria-label="Settings">
-    <label>Your plan <select id="plan"></select></label>
-    <label class="check"><input type="checkbox" id="damage"> Include per-trip damage protection</label>
-    <label class="check"><input type="checkbox" id="tax"> Include 13% HST</label>
-    <p class="muted" id="ratesNote"></p>
-  </section>
+      <p class="muted" id="ratesNote"></p>
+    </div>
+  </details>
 </main>
 
 <script src="rates.js"></script>
 <script src="pricing.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["plan", "start", "km", "sooner", "later", "extra"];
+const FIELDS = ["plan", "start", "km"]; // the return times always start from their defaults
 const CHECKS = ["damage", "tax"];
-const HOUR = 3600e3, DAY = 24 * HOUR, STEP = HOUR / 4, MAX_DAYS = 28, MIN_FLAT = HOUR / 3;
+const HOUR = 3600e3, DAY = 24 * HOUR, STEP = HOUR / 4, MAX_DAYS = 28;
 const MIN_BILLED = RATES.planMinHours * HOUR;
 const KEY = "flexcost-v2";
 
@@ -154,26 +171,24 @@ const pad = (n) => String(n).padStart(2, "0");
 const toInput = (d) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const money = (n) => `$${n.toFixed(2)}`;
-const signed = (n) => (Math.abs(n) < 0.005 ? "same" : `${n < 0 ? "−" : "+"}${money(Math.abs(n))}`);
 const when = (d) =>
   new Date(d).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
-// First visit: last Friday 4pm, back Sunday 7pm or Monday 4pm.
-function example() {
-  const fri = new Date();
-  fri.setDate(fri.getDate() - ((fri.getDay() + 2) % 7));
-  fri.setHours(16, 0, 0, 0);
-  const at = (days, hour) => { const d = new Date(fri); d.setDate(d.getDate() + days); d.setHours(hour); return toInput(d); };
-  return { start: toInput(fri), km: "150", sooner: at(2, 19), later: at(3, 16), extra: "10", plan: RATES.defaultPlan, damage: false, tax: true };
-}
+const whenDate = (d) => new Date(d).toLocaleString("en-US",
+  { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+// Opens with the trip details showing until there's a trip to go back to.
 function load() {
   $("plan").replaceChildren(...Object.entries(RATES.plans).map(([key, { name }]) => new Option(name, key)));
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  const state = { ...example(), ...saved };
+  const state = { plan: RATES.defaultPlan, start: "", km: "", damage: false, tax: true, ...saved };
   if (!RATES.plans[state.plan]) state.plan = RATES.defaultPlan;
-  if (state.later.length === 10) state.later += state.start.slice(10); // older saves had no time
+  if (!(Date.now() - new Date(state.start) < (MAX_DAYS - 2) * DAY)) {
+    state.start = toInput(new Date());
+    state.km = "";
+    $("trip").open = true;
+  }
   FIELDS.forEach((f) => ($(f).value = state[f]));
   CHECKS.forEach((f) => ($(f).checked = state[f]));
 }
@@ -190,20 +205,26 @@ function breakpoints(start, end) {
     found.push(Pricing.returnBy(start, length, RATES));
   return found;
 }
-const nextBreakpoint = (start, time) => breakpoints(start, time).find((b) => b > time);
 
-function resetLater() {
-  const start = new Date($("start").value), sooner = new Date($("sooner").value);
-  if (isNaN(start) || isNaN(sooner) || sooner < start) return;
-  $("later").value = toInput(new Date(nextBreakpoint(start, +sooner)));
-}
+// The return time follows the clock, and the later one is the next day at the pickup time,
+// until either is changed by hand.
+let followNow = true, laterTyped = false;
 
-// Moving the first return keeps a later time the user typed in, as long as it still works.
-function soonerChanged() {
-  const start = new Date($("start").value), later = new Date($("later").value);
-  if (isNaN(start) || isNaN(later)) return;
-  const typedIn = nextBreakpoint(start, later - 1) !== +later;
-  if (!typedIn || !(later > new Date($("sooner").value))) resetLater();
+function setDefaults() {
+  const start = new Date($("start").value);
+  if (isNaN(start)) return;
+  if (followNow) $("sooner").value = toInput(new Date(Math.max(Date.now(), start)));
+  const sooner = new Date($("sooner").value);
+  if (isNaN(sooner)) return;
+  if (laterTyped && new Date($("later").value) > sooner) return;
+  laterTyped = false;
+  const next = new Date(start);
+  next.setFullYear(sooner.getFullYear(), sooner.getMonth(), sooner.getDate() + 1);
+  const days = Math.max(1, Math.round((next - start) / DAY));
+  // A few minutes before the pickup time when that's what keeps it to whole days.
+  const free = RATES.plans[$("plan").value].rates.length === 1
+    ? +start + days * DAY : Pricing.returnBy(start, days * DAY, RATES);
+  $("later").value = toInput(new Date(free));
 }
 
 function save() {
@@ -214,10 +235,11 @@ function save() {
 }
 
 function problem(t) {
-  if ([t.start, t.sooner, t.later].some((d) => isNaN(d))) return "Fill in all three times.";
-  if (t.km < 0 || t.extra < 0) return "Km can't be negative.";
+  if (isNaN(t.start)) return "Enter when you picked up the car.";
+  if ([t.sooner, t.later].some((d) => isNaN(d))) return "Fill in both return times.";
+  if (t.km < 0) return "Distance can't be negative.";
   if (t.sooner < t.start) return "The return time is before the pickup time.";
-  if (t.later <= t.sooner) return "The \"keep it until\" time has to be after the first return.";
+  if (t.later <= t.sooner) return "The \"keep it until\" time has to be after the return time.";
   if (t.later - t.start > MAX_DAYS * DAY) return `This only handles trips up to ${MAX_DAYS} days.`;
   return "";
 }
@@ -234,40 +256,33 @@ const tr = (cells, className) => {
   return row;
 };
 
-let points = [], drawn = null, active = -1;
+let points = [], drawn = null, view = null, dragging = false;
 
 function render() {
   save();
   const t = {
     start: new Date($("start").value), sooner: new Date($("sooner").value), later: new Date($("later").value),
-    km: Number($("km").value) || 0, extra: Number($("extra").value) || 0,
+    km: Number($("km").value) || 0,
   };
   const opts = { plan: $("plan").value, damage: $("damage").checked, tax: $("tax").checked };
+  $("tripSummary").textContent = isNaN(t.start) ? "No pickup time" : `Picked up ${whenDate(t.start)} · ${t.km} km`;
+  $("soonerLabel").textContent = followNow ? "Return it now," : "Return it at";
+  $("soonerTime").textContent = isNaN(t.sooner) ? "pick a time" : when(t.sooner);
+  $("keepSummary").textContent = isNaN(t.later) ? "No time to keep it until" : `Keep it until ${whenDate(t.later)}`;
   const error = problem(t);
   $("error").textContent = error;
   $("error").hidden = !error;
-  $("results").hidden = !!error;
-  if (error) return;
+  ["results", "rates"].forEach((id) => ($(id).hidden = !!error));
+  if (error) {
+    ["soonerTotal", "laterTotal", "diff"].forEach((id) => ($(id).textContent = ""));
+    return;
+  }
 
-  const totalKm = t.km + t.extra;
-  const price = (end, km) => Pricing.quote(t.start, new Date(end), km, RATES, opts);
-  const a = price(t.sooner, t.km), b = price(t.later, totalKm);
-
-  $("diff").textContent = `${money(b.total - a.total)}`;
-  const driving = b.total - price(t.later, t.km).total;
-  $("diffNote").textContent = t.extra
-    ? `${money(driving)} of that is for the extra ${t.extra} km.`
-    : "With no extra driving.";
-  const diffAt = (km) => price(t.later, km + t.extra).total - price(t.sooner, km).total;
-  const [low, high] = t.km >= 50 ? [t.km - 50, t.km + 50] : [t.km + 50, t.km + 100];
-  const [atLow, atHigh] = [low, high].map((km) => money(diffAt(km)));
-  $("kmNote").textContent = atLow === atHigh
-    ? `Not sure of the km? It's ${atLow} at both ${low} km and ${high} km.`
-    : `Not sure of the km? It's ${atLow} if you've driven ${low} km, or ${atHigh} at ${high} km.`;
-  $("soonerLabel").textContent = `Return ${when(t.sooner)}`;
-  $("laterLabel").textContent = `Keep until ${when(t.later)}`;
+  const price = (end) => Pricing.quote(t.start, new Date(end), t.km, RATES, opts);
+  const a = price(t.sooner), b = price(t.later);
   $("soonerTotal").textContent = money(a.total);
-  $("laterTotal").textContent = money(b.total);
+  $("laterTotal").textContent = `${money(b.total)} total`;
+  $("diff").textContent = `${money(b.total - a.total)} extra`;
   $("soonerHead").textContent = when(t.sooner);
   $("laterHead").textContent = when(t.later);
 
@@ -288,53 +303,70 @@ function render() {
   rows.push(tr(["Total", money(a.total), money(b.total)], "best"));
   $("rateRows").replaceChildren(...rows);
 
-  // One line from pickup at the full distance, so it shows the cost of time alone.
-  // It runs a bit past the end of the last 24-hour day, to show the next price rise.
-  // Trips within the 4-hour minimum get a close-up instead.
-  const lastDay = +t.start + Math.ceil((t.later - t.start) / DAY) * DAY;
-  const end = t.later - t.start <= MIN_BILLED
-    ? +t.start + 2 * MIN_BILLED
-    : lastDay + Math.min(12 * HOUR, Math.max(6 * HOUR, (lastDay - t.start) / 6));
-  const times = new Set([+t.sooner, +t.later, ...breakpoints(t.start, end).filter((b) => b <= end)]);
-  for (let x = +t.start; x <= end; x += x - t.start < MIN_BILLED ? STEP / 3 : STEP) times.add(x);
-  const base = price(t.sooner, totalKm).total;
-  points = [...times].sort((x, y) => x - y).map((x) => {
-    const r = price(x, totalKm);
-    return { x, y: r.total, rate: r.best.name, change: r.total - base };
+  // The chart covers two days: the day of the return time and the day after. It stays put while
+  // the return time moves around within it. Prices are worked out from pickup until past the
+  // end of the chart, so the climbs at its edges are complete.
+  if (!dragging) {
+    const keep = view && view.start === +t.start && !followNow && t.sooner >= view.from && t.sooner <= view.day2;
+    const first = keep ? view.first : t.sooner;
+    const midnight = (days) => +new Date(first.getFullYear(), first.getMonth(), first.getDate() + days);
+    const day2 = midnight(2);
+    view = { start: +t.start, first, day2, from: Math.max(t.start, midnight(0)), end: laterTyped ? Math.max(day2, +t.later + 2 * HOUR) : day2 };
+  }
+  const { from, end } = view;
+  const horizon = end + DAY;
+  const grid = new Set(breakpoints(t.start, horizon).filter((x) => x <= horizon));
+  for (let x = +t.start; x <= horizon; x += x - t.start < MIN_BILLED ? STEP / 3 : STEP) grid.add(x);
+  const priced = [...new Set([...grid, +t.sooner, +t.later, from])].sort((x, y) => x - y).map((x) => {
+    const r = price(x);
+    return { x, y: r.total, rate: r.best.name, typed: !grid.has(x) };
   });
-  $("chartNote").textContent = `For ${totalKm} km in total. Dots are your two return times.`;
-  $("flat").textContent = flatText(points, +t.sooner);
-  const every = Math.max(1, Math.ceil((end - t.start) / HOUR / 48)) * HOUR;
-  $("timeRows").replaceChildren(...points.filter((p) => p.x === +t.sooner || (p.x - t.start) % every === 0)
-    .map((p) => tr([when(p.x), p.rate, money(p.y), p.x === +t.sooner ? "–" : signed(p.change)],
-      p.x === +t.sooner ? "best" : undefined)));
+  points = priced.filter((p) => p.x >= from && p.x <= end);
+  const climbs = rises(priced), climb = riseFor(climbs, +t.sooner);
+  $("riseFrom").textContent = when(climb.from.x);
+  $("riseTo").textContent = climb.to ? when(climb.to.x) : "Keeps climbing";
+  // The climb named above the chart comes first, so its labels win where labels would overlap.
+  const marks = [climb, ...climbs.filter((c) => c !== climb)].flatMap((c) => [
+    ...(c.from.x > t.start ? [{ x: c.from.x, color: "var(--due)", below: true }] : []),
+    ...(c.to ? [{ x: c.to.x, color: "var(--level)" }] : []),
+  ]).filter(({ x }) => x >= from && x <= end);
   hidePoint();
-  draw([+t.sooner, +t.later]);
+  draw([+t.sooner, +t.later].filter((x) => x <= end), marks);
+  const svg = $("chart");
+  svg.setAttribute("aria-valuemin", from);
+  svg.setAttribute("aria-valuemax", end);
+  svg.setAttribute("aria-valuenow", +t.sooner);
+  svg.setAttribute("aria-valuetext", `${when(t.sooner)}, ${money(a.total)}`);
 }
 
-// Stretches of at least MIN_FLAT where keeping the car longer is free, as [first, last] points.
-function flats(pts) {
-  const found = [];
+// Stretches of at least an hour where keeping the car longer is free, as [first, last] points.
+// Times that aren't on the grid are skipped, so they can't shift where a stretch begins.
+function flats(all) {
+  const found = [], pts = all.filter((p) => !p.typed);
   for (let i = 0; i < pts.length; ) {
     let j = i;
     while (j + 1 < pts.length && pts[j + 1].y - pts[i].y < 0.005) j++;
-    if (pts[j].x - pts[i].x >= MIN_FLAT) found.push([pts[i], pts[j]]);
+    if (pts[j].x - pts[i].x >= HOUR) found.push([pts[i], pts[j]]);
     i = j + 1;
   }
   return found;
 }
 
-// Describes the first level stretch that isn't over yet at the sooner return. Stretches
-// under an hour only matter within the first hour of a trip.
-function flatText(pts, sooner) {
-  const shortest = sooner - pts[0].x < HOUR ? 0 : HOUR;
-  const next = flats(pts).find(([first, last]) => last.x > sooner && last.x - first.x >= shortest);
-  if (!next) return "The price keeps climbing from your first return time to the end of the chart.";
-  const [first, last] = next;
-  const added = first.x > sooner ? `, at ${money(first.change)} more than ${when(sooner)}` : "";
-  return last === pts.at(-1)
-    ? `The price doesn't change from ${when(first.x)} to the end of the chart${added}.`
-    : `The price doesn't change between ${when(first.x)} and ${when(last.x)}${added}.`;
+// Each climb in price, from the end of one level stretch to the start of the next.
+function rises(pts) {
+  const level = flats(pts);
+  return [pts[0], ...level.map(([, last]) => last)]
+    .map((from, i) => ({ from, to: level[i]?.[0] }))
+    .filter(({ from, to }) => from !== to && from !== pts.at(-1));
+}
+
+// The climb that matters for a return time: the one it falls in, or else the next one that
+// day, or else the one before it.
+function riseFor(all, time) {
+  const day = new Date(time).toDateString();
+  return all.find(({ from, to }) => from.x <= time && (!to || time <= to.x))
+    ?? all.find(({ from }) => from.x > time && new Date(from.x).toDateString() === day)
+    ?? all.findLast(({ from }) => from.x <= time) ?? all[0];
 }
 
 function niceStep(range) {
@@ -349,7 +381,7 @@ const svgEl = (tag, attrs, text) => {
   return e;
 };
 
-function draw(marked) {
+function draw(marked, marks) {
   const svg = $("chart"), W = svg.clientWidth, H = svg.clientHeight;
   const m = { l: 44, r: 12, t: 44, b: 42 };
   const x0 = points[0].x, x1 = points.at(-1).x;
@@ -366,19 +398,10 @@ function draw(marked) {
       svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v > bottom ? "var(--grid)" : "var(--axis)" }),
       svgEl("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, `$${Math.round(v)}`));
   }
-  // Level-off times are labelled above the plot and return-by times below it.
-  // Flat stretches too narrow to see are left out, except the end of the 4-hour minimum.
-  const marks = [], minBilledEnd = Pricing.returnBy(x0, MIN_BILLED, RATES);
-  for (const [first, last] of flats(points)) {
-    const weight = last.x - first.x, visible = X(last.x) - X(first.x) >= 8;
-    if (visible) marks.push({ x: first.x, weight, color: "var(--level)", textY: 14 });
-    if (last !== points.at(-1) && (visible || last.x === minBilledEnd))
-      marks.push({ x: last.x, weight, color: "var(--due)", textY: H - m.b + 20 });
-  }
-  // Where labels would overlap, the longer flat stretch keeps its label.
+  // Level-off times are labelled above the plot, and times the price goes up below it.
   const half = 30, placed = [];
-  for (const { x, color, textY } of marks.sort((a, b) => b.weight - a.weight)) {
-    const px = X(x), cx = Math.max(half, Math.min(W - half, px)), at = new Date(x);
+  for (const { x, color, below } of marks) {
+    const px = X(x), cx = Math.max(half, Math.min(W - half, px)), at = new Date(x), textY = below ? H - m.b + 20 : 14;
     svg.append(svgEl("line", { x1: px, x2: px, y1: m.t - 6, y2: H - m.b + 6, stroke: color, "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
     if (placed.some((p) => p.textY === textY && Math.abs(p.cx - cx) < 2 * half + 4)) continue;
     placed.push({ cx, textY });
@@ -389,63 +412,120 @@ function draw(marked) {
     d: points.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(""),
     fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
   }));
-  const dot = (p) => svgEl("circle", { cx: X(p.x), cy: Y(p.y), r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 });
-  marked.forEach((x) => svg.append(dot(points.find((p) => p.x === x))));
+  const dot = (p, size = 5) => svgEl("circle", { cx: X(p.x), cy: Y(p.y), r: size, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 });
+  // The return time is the bigger dot, since it can be dragged.
+  [...marked].reverse().forEach((x) => svg.append(dot(points.find((p) => p.x === x), x === marked[0] ? 10 : 5)));
   const hover = svgEl("g", {});
   svg.append(hover);
-  drawn = { X, Y, m, H, W, x0, x1, hover, dot, marked };
+  drawn = { X, Y, m, H, W, x0, x1, hover, dot, marked, marks };
 }
 
-function showPoint(i) {
-  active = Math.max(0, Math.min(points.length - 1, i));
-  const p = points[active], c = drawn;
+function showPoint(p) {
+  const c = drawn;
   c.hover.replaceChildren(
-    svgEl("line", { x1: c.X(p.x), x2: c.X(p.x), y1: c.m.t, y2: c.H - c.m.b, stroke: "var(--axis)" }), c.dot(p));
+    svgEl("line", { x1: c.X(p.x), x2: c.X(p.x), y1: c.m.t, y2: c.H - c.m.b, stroke: "var(--axis)" }), c.dot(p, dragging ? 10 : 5));
   const tip = $("tip");
-  tip.replaceChildren(el("b", money(p.y)), el("div", when(p.x)),
-    el("div", p.x === c.marked[0] ? "Your sooner return" : `${signed(p.change)} vs ${when(c.marked[0])}`), el("div", `${p.rate} rate`));
+  tip.replaceChildren(el("b", money(p.y)), el("div", when(p.x)), el("div", `${p.rate} rate`));
   tip.hidden = false;
   const left = c.X(p.x) + 10;
   tip.style.left = `${left + tip.offsetWidth > c.W ? c.X(p.x) - tip.offsetWidth - 10 : left}px`;
 }
 function hidePoint() {
-  active = -1;
   $("tip").hidden = true;
   drawn?.hover.replaceChildren();
 }
+
+const QUARTER = HOUR / 4;
+
+// Moves the return time, never to before the pickup.
+function setReturn(time) {
+  const start = new Date($("start").value);
+  if (isNaN(start)) return;
+  const value = toInput(new Date(Math.max(time, start)));
+  if (value === $("sooner").value && !followNow) return;
+  followNow = false;
+  $("sooner").value = value;
+  update();
+}
+// Steps to the next or previous quarter hour on the clock.
+function nudge(direction) {
+  const now = +new Date($("sooner").value) || Date.now();
+  setReturn((direction > 0 ? Math.floor(now / QUARTER) + 1 : Math.ceil(now / QUARTER) - 1) * QUARTER);
+}
+const timeAt = (e) => {
+  const { m, W, x0, x1 } = drawn, px = e.clientX - $("chart").getBoundingClientRect().left;
+  return x0 + Math.max(0, Math.min(1, (px - m.l) / (W - m.l - m.r))) * (x1 - x0);
+};
+function returnAt(e) {
+  setReturn(Math.min(view.end, Math.round(timeAt(e) / QUARTER) * QUARTER));
+}
+
+// Dragging sideways moves the return time. Nothing changes until the finger has clearly moved
+// sideways, so scrolling the page from the chart doesn't disturb it.
+let pressed = null;
+$("chart").addEventListener("pointerdown", (e) => { if (e.isPrimary && e.button === 0) pressed = e; });
 $("chart").addEventListener("pointermove", (e) => {
-  const px = e.clientX - $("chart").getBoundingClientRect().left;
-  let near = 0;
-  points.forEach((p, i) => { if (Math.abs(drawn.X(p.x) - px) < Math.abs(drawn.X(points[near].x) - px)) near = i; });
-  showPoint(near);
+  if (pressed && !dragging && Math.abs(e.clientX - pressed.clientX) > 5) {
+    dragging = true;
+    $("chart").setPointerCapture(e.pointerId);
+  }
+  if (dragging) {
+    returnAt(e);
+    showPoint(points.find((p) => p.x === drawn.marked[0]));
+  } else if (e.pointerType === "mouse") {
+    const x = timeAt(e);
+    showPoint(points.reduce((near, p) => (Math.abs(p.x - x) < Math.abs(near.x - x) ? p : near)));
+  }
 });
-$("chart").addEventListener("pointerleave", hidePoint);
+function release() {
+  pressed = null;
+  if (!dragging) return;
+  dragging = false;
+  hidePoint();
+}
+$("chart").addEventListener("pointerup", release);
+$("chart").addEventListener("pointercancel", release);
+$("chart").addEventListener("pointerleave", () => { if (!dragging) { pressed = null; hidePoint(); } });
+$("chart").addEventListener("click", returnAt);
 $("chart").addEventListener("blur", hidePoint);
 $("chart").addEventListener("keydown", (e) => {
-  const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (!move) return;
+  const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+  if (!direction) return;
   e.preventDefault();
-  showPoint(active < 0 ? points.findIndex((p) => p.x === drawn.marked[0]) : active + move);
+  nudge(direction);
 });
 
-$("startNow").addEventListener("click", () => {
-  const now = new Date();
-  $("start").value = toInput(now);
-  $("km").value = 0;
-  $("extra").value = 0;
-  $("sooner").value = toInput(new Date(+now + 4 * HOUR));
-  resetLater();
-  render();
+const update = () => { setDefaults(); render(); };
+$("startNow").addEventListener("click", () => { $("start").value = toInput(new Date()); laterTyped = false; followNow = true; update(); });
+$("earlier").addEventListener("click", () => nudge(-1));
+$("laterBy15").addEventListener("click", () => nudge(1));
+// Tapping the time opens the phone's own picker, with the field showing in case it can't.
+$("soonerTime").addEventListener("click", () => {
+  const field = $("sooner");
+  field.hidden = !field.hidden;
+  if (field.hidden) return;
+  field.focus();
+  try { field.showPicker(); } catch {}
 });
-$("returnNow").addEventListener("click", () => {
-  $("sooner").value = toInput(new Date());
-  soonerChanged();
-  render();
-});
-$("start").addEventListener("input", resetLater);
-$("sooner").addEventListener("input", soonerChanged);
-[...FIELDS, ...CHECKS].forEach((f) => $(f).addEventListener("input", render));
-window.addEventListener("resize", () => { if (drawn && !$("results").hidden) { hidePoint(); draw(drawn.marked); } });
+$("returnNow").addEventListener("click", () => { followNow = true; update(); });
+$("done").addEventListener("click", () => ($("trip").open = false));
+$("laterReset").addEventListener("click", () => { laterTyped = false; update(); });
+$("keepDone").addEventListener("click", () => ($("keep").open = false));
+$("start").addEventListener("input", () => { laterTyped = false; update(); });
+$("sooner").addEventListener("input", () => { followNow = false; update(); });
+$("later").addEventListener("input", () => { laterTyped = true; render(); });
+["plan", "km", ...CHECKS].forEach((f) => $(f).addEventListener("input", update));
+
+// Keeps "now" current, including when the installed app is reopened hours later.
+function tick() {
+  if (document.hidden || !followNow || dragging) return;
+  const before = $("sooner").value;
+  setDefaults();
+  if ($("sooner").value !== before) render();
+}
+setInterval(() => { if (document.activeElement !== $("sooner")) tick(); }, 15e3); // not while it's being edited
+document.addEventListener("visibilitychange", tick);
+window.addEventListener("resize", () => { if (drawn && !$("results").hidden) { hidePoint(); draw(drawn.marked, drawn.marks); } });
 
 $("rules").textContent =
   `The price has steps because FLEX charges by the minute up to ${money(RATES.flex.hour)} an hour, ` +
@@ -453,7 +533,7 @@ $("rules").textContent =
 $("ratesNote").textContent =
   `${RATES.city} rates effective ${RATES.effective}. Estimates only: check them against your invoices. Unofficial, and not affiliated with Communauto.`;
 load();
-render();
+update();
 
 // Offline copy for the installed app. Skipped on localhost, where it would hide fresh edits.
 if ("serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
