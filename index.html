@@ -53,7 +53,7 @@
   .answer.quiet { display: block; }
   .answer + .answer { border-top: 1px solid var(--grid); padding-top: 14px; }
   .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .time { min-height: 0; padding: 6px 0; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .time { justify-self: start; min-height: 0; padding: 2px 0 6px; border: 0; text-decoration: underline; text-underline-offset: 3px; }
   .nudge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .answer input:not([type=checkbox]) { font-size: 14px; }
   .price { font-size: 18px; line-height: 1.2; font-weight: 600; }
@@ -100,9 +100,10 @@
     </details>
     <div class="answer">
       <div class="line">
-        <span><span id="soonerLabel"></span> <button class="time" id="soonerTime" aria-label="Change the return time"></button></span>
+        <span id="soonerLabel"></span>
         <span class="price" id="soonerTotal"></span>
       </div>
+      <button class="time" id="soonerTime" aria-label="Change the return time"></button>
       <input type="datetime-local" id="sooner" aria-label="Return time" hidden>
       <div class="nudge">
         <button id="earlier">−15 min</button>
@@ -266,8 +267,8 @@ function render() {
   };
   const opts = { plan: $("plan").value, damage: $("damage").checked, tax: $("tax").checked };
   $("tripSummary").textContent = isNaN(t.start) ? "No pickup time" : `Picked up ${whenDate(t.start)} · ${t.km} km`;
-  $("soonerLabel").textContent = followNow ? "Return it now," : "Return it at";
-  $("soonerTime").textContent = isNaN(t.sooner) ? "pick a time" : when(t.sooner);
+  $("soonerLabel").textContent = followNow ? "Return it now" : "Return it at";
+  $("soonerTime").textContent = isNaN(t.sooner) ? "Pick a time" : whenDate(t.sooner);
   $("keepSummary").textContent = isNaN(t.later) ? "No time to keep it until" : `Keep it until ${whenDate(t.later)}`;
   const error = problem(t);
   $("error").textContent = error;

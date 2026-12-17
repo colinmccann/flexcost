@@ -24,9 +24,9 @@ const RATES = {
   // 3:15. Not documented, but it matches Communauto's online estimates and real invoices.
   planStepMins: 15,
   planGraceMins: 5,
-  // Saturday and Sunday surcharge on Open Plus and the Value plans' own rates. The fee
-  // schedule says FLEX cars are exempt, but real invoices and Communauto's online
-  // estimates include it.
+  // Saturday and Sunday surcharge on Open Plus and the Value plans' own rates. It applies
+  // to FLEX cars too when they're billed at those rates, but not at the FLEX rate itself.
+  // Communauto confirmed this in December 2026, although the fee schedule suggests otherwise.
   weekend: { hour: 0.40, day: 4 },
 
   flex: {
